@@ -1,15 +1,15 @@
 import { NextResponse } from "next/server";
 
+import { loadWorkflowListRefs } from "@/lib/board-lists";
 import { computeTaskAnalytics } from "@/lib/task-analytics";
 import { connectDB } from "@/lib/db";
 import { findOwnedBoard } from "@/lib/owned-board";
 import { requireAuth } from "@/lib/require-auth";
 import Board from "@/models/Board";
-import List from "@/models/List";
 import Task from "@/models/Task";
 
 async function getBoardAnalytics(boardId) {
-  const lists = await List.find({ boardId }).sort({ order: 1 });
+  const lists = await loadWorkflowListRefs(boardId);
   const listIds = lists.map((list) => list._id);
   const tasks =
     listIds.length === 0
@@ -19,12 +19,8 @@ async function getBoardAnalytics(boardId) {
   return computeTaskAnalytics(
     tasks.map((task) => ({
       listId: task.listId.toString(),
-      status: task.status,
     })),
-    lists.map((list) => ({
-      _id: list._id.toString(),
-      order: list.order,
-    }))
+    lists
   );
 }
 

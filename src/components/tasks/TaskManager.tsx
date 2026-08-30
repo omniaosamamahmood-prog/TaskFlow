@@ -124,7 +124,7 @@ export function TaskManager({
           {t("tasks.loading")}
         </p>
       ) : tasks.length === 0 && !showCreateForm ? (
-        <p className="px-1 py-2 text-xs text-slate-400 dark:text-zinc-500">
+        <p className="px-1 py-2 text-xs leading-5 text-slate-400 dark:text-zinc-500">
           {t("tasks.empty")}
         </p>
       ) : (

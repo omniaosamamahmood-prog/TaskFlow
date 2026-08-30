@@ -15,6 +15,8 @@ export const en = {
     creating: "Creating…",
     saving: "Saving…",
     deleting: "Deleting…",
+    deleteTitle: 'Delete "{title}"?',
+    deleteBody: "This action cannot be undone.",
     genericError: "Something went wrong. Please try again.",
     connectionError: "Unable to connect. Please try again.",
   },
@@ -63,8 +65,32 @@ export const en = {
   },
   dashboard: {
     title: "Dashboard",
-    welcome: "Welcome back, {name}.",
+    welcome: "Welcome back, {name}",
+    subtitle: "Plan your work and track progress across every board.",
     guest: "there",
+  },
+  onboarding: {
+    title: "Get started with TaskFlow",
+    body: "A board represents a project or workspace. Lists are stages of work, and tasks move between them as work progresses.",
+    startFromScratch: "Start from scratch",
+    scratchHint: "We'll add To Do, In Progress, and Done. You can rename them anytime.",
+    creating: "Creating your board…",
+    hint: "Add tasks in To Do, then drag them toward Done as work progresses.",
+    hintDismiss: "Dismiss",
+    templates: {
+      personal: {
+        name: "Personal Tasks",
+        description: "A simple workflow for everyday work.",
+      },
+      software: {
+        name: "Software Project",
+        description: "Plan a product or website from idea to done.",
+      },
+      study: {
+        name: "Study Plan",
+        description: "Track reading, exercises, and review.",
+      },
+    },
   },
   analytics: {
     title: "Analytics",
@@ -111,7 +137,8 @@ export const en = {
     newList: "New list",
     listTitlePlaceholder: "List title",
     loading: "Loading lists…",
-    empty: 'No lists yet. Click "Add List" to create your first column.',
+    empty:
+      "Add a list for each stage of your workflow, for example To Do, In Progress, and Done.",
     created: "List created successfully.",
     updated: "List updated successfully.",
     deleted: "List deleted successfully.",
@@ -133,7 +160,7 @@ export const en = {
     descriptionPlaceholder: "Description (optional)",
     due: "Due",
     loading: "Loading tasks…",
-    empty: "No tasks yet.",
+    empty: "No tasks yet. Add one here, then move it as work progresses.",
     priority: {
       low: "Low",
       medium: "Medium",

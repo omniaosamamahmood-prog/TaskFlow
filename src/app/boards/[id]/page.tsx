@@ -1,12 +1,12 @@
-import { getServerSession } from "next-auth";
 import { notFound, redirect } from "next/navigation";
 
 import { ListManager } from "@/components/lists/ListManager";
 import { AnalyticsDashboard } from "@/components/analytics/AnalyticsDashboard";
+import { BoardOnboardingHint } from "@/components/boards/BoardOnboardingHint";
 import { MainContainer } from "@/components/layout/MainContainer";
 import { PageBackground } from "@/components/layout/PageBackground";
 import { Button } from "@/components/ui/Button";
-import { authOptions } from "@/lib/auth";
+import { getAuthSession } from "@/lib/get-session";
 import { connectDB } from "@/lib/db";
 import Board from "@/models/Board";
 import { getLocale } from "@/i18n/get-locale";
@@ -17,7 +17,7 @@ type BoardPageProps = {
 };
 
 export default async function BoardPage({ params }: BoardPageProps) {
-  const session = await getServerSession(authOptions);
+  const session = await getAuthSession();
 
   if (!session?.user?.id) {
     redirect("/login");
@@ -38,7 +38,7 @@ export default async function BoardPage({ params }: BoardPageProps) {
   return (
     <>
       <PageBackground />
-      <MainContainer wide className="overflow-x-hidden">
+      <MainContainer>
         <div className="relative min-w-0 space-y-4 sm:space-y-5 lg:space-y-6">
         <header className="min-w-0">
           <Button
@@ -59,7 +59,9 @@ export default async function BoardPage({ params }: BoardPageProps) {
           </p>
         </header>
 
-        <AnalyticsDashboard boardId={id} />
+        <BoardOnboardingHint />
+
+        <AnalyticsDashboard boardId={id} hideWhenEmpty />
 
         <ListManager boardId={id} />
         </div>

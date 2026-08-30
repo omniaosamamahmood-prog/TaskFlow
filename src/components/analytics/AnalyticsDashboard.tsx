@@ -7,6 +7,7 @@ import type { TaskAnalytics } from "@/lib/task-analytics";
 type AnalyticsDashboardProps = {
   boardId?: string;
   className?: string;
+  hideWhenEmpty?: boolean;
 };
 
 const emptyAnalytics: TaskAnalytics = {
@@ -62,17 +63,17 @@ type StatCardProps = {
 
 function StatCard({ label, value, icon, accent, iconBg }: StatCardProps) {
   return (
-    <div className="relative overflow-hidden rounded-xl border border-slate-200/80 bg-white/80 p-4 shadow-sm shadow-slate-900/[0.03] ring-1 ring-slate-900/[0.02] backdrop-blur-sm sm:rounded-2xl sm:p-5 dark:border-zinc-700/80 dark:bg-zinc-950/70 dark:ring-zinc-800/60">
+    <div className="relative min-w-0 overflow-hidden rounded-2xl border border-slate-200/70 bg-white p-4 shadow-sm shadow-slate-900/[0.03] sm:p-5 dark:border-zinc-800 dark:bg-zinc-950">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500 sm:text-xs sm:tracking-[0.16em] dark:text-zinc-400">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500 sm:text-xs dark:text-zinc-400">
             {label}
           </p>
-          <p className={`mt-1.5 text-2xl font-bold tabular-nums tracking-tight sm:mt-2 sm:text-3xl ${accent}`}>
+          <p className={`mt-2 text-2xl font-bold tabular-nums tracking-tight sm:text-3xl ${accent}`}>
             {value}
           </p>
         </div>
-        <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl sm:h-10 sm:w-10 ${iconBg}`}>
+        <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${iconBg}`}>
           {icon}
         </div>
       </div>
@@ -83,6 +84,7 @@ function StatCard({ label, value, icon, accent, iconBg }: StatCardProps) {
 export function AnalyticsDashboard({
   boardId,
   className = "",
+  hideWhenEmpty = false,
 }: AnalyticsDashboardProps) {
   const { t } = useTranslation();
   const [analytics, setAnalytics] = useState<TaskAnalytics>(emptyAnalytics);
@@ -125,18 +127,19 @@ export function AnalyticsDashboard({
   }, [fetchAnalytics]);
 
   if (loading) {
+    if (hideWhenEmpty) return null;
     return (
-      <section className={className}>
-        <div className="mb-3 sm:mb-4">
-          <h2 className="text-sm font-semibold text-slate-900 sm:text-base dark:text-zinc-50">
+      <section className={`w-full min-w-0 ${className}`}>
+        <div className="mb-4">
+          <h2 className="text-base font-semibold text-slate-950 sm:text-lg dark:text-zinc-50">
             {t("analytics.title")}
           </h2>
         </div>
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        <div className="grid w-full grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           {Array.from({ length: 4 }).map((_, index) => (
             <div
               key={index}
-              className="h-[5.5rem] animate-pulse rounded-xl bg-slate-100 sm:h-[6.25rem] sm:rounded-2xl dark:bg-zinc-800/60"
+              className="h-[5.75rem] animate-pulse rounded-2xl bg-slate-100 sm:h-[6.5rem] dark:bg-zinc-800/60"
             />
           ))}
         </div>
@@ -146,7 +149,7 @@ export function AnalyticsDashboard({
 
   if (error) {
     return (
-      <section className={className}>
+      <section className={`w-full min-w-0 ${className}`}>
         <div
           role="alert"
           className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950/50 dark:text-red-400"
@@ -157,18 +160,22 @@ export function AnalyticsDashboard({
     );
   }
 
+  if (hideWhenEmpty && analytics.total === 0) {
+    return null;
+  }
+
   return (
-    <section className={className}>
-      <div className="mb-3 sm:mb-4">
-        <h2 className="text-sm font-semibold text-slate-900 sm:text-base dark:text-zinc-50">
+    <section className={`w-full min-w-0 ${className}`}>
+      <div className="mb-4">
+        <h2 className="text-base font-semibold text-slate-950 sm:text-lg dark:text-zinc-50">
           {t("analytics.title")}
         </h2>
-        <p className="mt-0.5 text-xs text-slate-500 sm:text-sm dark:text-zinc-400">
+        <p className="mt-1 text-sm text-slate-500 dark:text-zinc-400">
           {boardId ? t("analytics.boardSubtitle") : t("analytics.subtitle")}
         </p>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+      <div className="grid w-full grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <StatCard
           label={t("analytics.totalTasks")}
           value={analytics.total}

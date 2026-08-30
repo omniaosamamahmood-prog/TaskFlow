@@ -47,7 +47,7 @@ export default async function RootLayout({
       dir={dir}
       className={`${geistSans.variable} ${geistMono.variable} ${notoSansArabic.variable} h-full antialiased`}
     >
-      <body className="flex h-dvh min-w-0 flex-col overflow-x-hidden overflow-y-hidden bg-background text-foreground">
+      <body className="flex min-h-dvh min-w-0 flex-col overflow-x-clip bg-background text-foreground">
         <SessionProvider>
           <LocaleProvider initialLocale={locale}>
             <Navbar />

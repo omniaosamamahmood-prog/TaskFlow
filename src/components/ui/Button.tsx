@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 
-type ButtonVariant = "primary" | "brand" | "soft" | "secondary" | "outline" | "danger";
+type ButtonVariant = "primary" | "brand" | "soft" | "secondary" | "outline" | "danger" | "dangerSolid";
 
 type BaseProps = {
   children: ReactNode;
@@ -33,6 +33,8 @@ const variantStyles: Record<ButtonVariant, string> = {
     "border border-slate-200 bg-white text-slate-950 hover:bg-slate-50 focus-visible:outline-violet-500 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800",
   danger:
     "border border-red-200 bg-white text-red-600 hover:border-red-300 hover:bg-red-50 focus-visible:outline-red-500 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-400 dark:hover:bg-red-950/50",
+  dangerSolid:
+    "bg-red-600 text-white shadow-sm shadow-red-500/20 hover:bg-red-700 focus-visible:outline-red-600 dark:bg-red-600 dark:hover:bg-red-500",
 };
 
 const baseStyles =

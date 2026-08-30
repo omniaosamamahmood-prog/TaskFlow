@@ -1,5 +1,5 @@
 import type { Task } from "@/components/tasks/TaskCard";
-import { getStatusForListId } from "@/lib/task-analytics";
+import { getStatusForListId, type ListRef } from "@/lib/task-analytics";
 
 export type TasksByListId = Record<string, Task[]>;
 
@@ -47,8 +47,6 @@ export type TaskPositionUpdate = {
   order: number;
   status?: string;
 };
-
-type ListRef = { _id: string; order: number };
 
 export function getTaskPositionUpdates(
   before: TasksByListId,

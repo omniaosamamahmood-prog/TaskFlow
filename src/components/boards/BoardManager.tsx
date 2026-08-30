@@ -1,9 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { BoardOnboarding } from "@/components/boards/BoardOnboarding";
 import { useTranslation } from "@/components/providers/LocaleProvider";
 import { Button } from "@/components/ui/Button";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { BLANK_TEMPLATE_ID } from "@/lib/board-templates";
 import { inputStyles } from "@/lib/form-styles";
 
 type Board = {
@@ -48,8 +52,22 @@ function BoardIcon() {
   );
 }
 
+function PlusIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" className="h-4 w-4">
+      <path
+        d="M8 3.333v9.334M3.333 8h9.334"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
 export function BoardManager() {
-  const { t } = useTranslation();
+  const router = useRouter();
+  const { t, locale } = useTranslation();
   const [boards, setBoards] = useState<Board[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -64,6 +82,8 @@ export function BoardManager() {
   const [saving, setSaving] = useState(false);
 
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<Board | null>(null);
+  const creatingRef = useRef(false);
 
   const fetchBoards = useCallback(async () => {
     setError("");
@@ -94,8 +114,15 @@ export function BoardManager() {
     return () => clearTimeout(timer);
   }, [success]);
 
-  const handleCreate = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const createBoard = async ({
+    title,
+    templateId,
+  }: {
+    title?: string;
+    templateId: string;
+  }) => {
+    if (creatingRef.current) return;
+    creatingRef.current = true;
     setCreating(true);
     setError("");
 
@@ -103,7 +130,11 @@ export function BoardManager() {
       const res = await fetch("/api/boards", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title: createTitle }),
+        body: JSON.stringify({
+          title,
+          templateId,
+          locale,
+        }),
       });
 
       const data = await res.json();
@@ -115,13 +146,18 @@ export function BoardManager() {
 
       setCreateTitle("");
       setShowCreateForm(false);
-      setSuccess(t("boards.created"));
-      await fetchBoards();
+      router.push(`/boards/${data._id}`);
     } catch {
       setError(t("boards.errors.createRetry"));
     } finally {
+      creatingRef.current = false;
       setCreating(false);
     }
+  };
+
+  const handleCreate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await createBoard({ title: createTitle, templateId: BLANK_TEMPLATE_ID });
   };
 
   const startEdit = (board: Board) => {
@@ -167,12 +203,10 @@ export function BoardManager() {
     }
   };
 
-  const handleDelete = async (board: Board) => {
-    const confirmed = window.confirm(
-      t("boards.deleteConfirm", { title: board.title })
-    );
-    if (!confirmed) return;
+  const handleDelete = async () => {
+    if (!pendingDelete) return;
 
+    const board = pendingDelete;
     setDeletingId(board._id);
     setError("");
 
@@ -188,6 +222,7 @@ export function BoardManager() {
         return;
       }
 
+      setPendingDelete(null);
       setSuccess(t("boards.deleted"));
       await fetchBoards();
     } catch {
@@ -198,16 +233,31 @@ export function BoardManager() {
   };
 
   return (
-    <section className="rounded-2xl border border-white/60 bg-white/75 p-5 shadow-sm shadow-slate-900/[0.03] backdrop-blur-sm sm:p-6 dark:border-zinc-800/60 dark:bg-zinc-950/75">
-      <div className="flex flex-col gap-4 border-b border-slate-200/80 pb-5 sm:flex-row sm:items-center sm:justify-between dark:border-zinc-800">
-        <div>
-          <h2 className="text-lg font-semibold text-slate-950 sm:text-xl dark:text-zinc-50">
+    <section className="w-full min-w-0">
+      {loading ? (
+        <div className="grid w-full gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+          {[0, 1, 2].map((i) => (
+            <div
+              key={i}
+              className="h-44 animate-pulse rounded-2xl border border-slate-200/80 bg-slate-100/80 dark:border-zinc-800 dark:bg-zinc-900/50"
+            />
+          ))}
+        </div>
+      ) : boards.length === 0 ? (
+        <BoardOnboarding
+          creating={creating}
+          error={error}
+          onCreate={createBoard}
+        />
+      ) : (
+        <>
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <h2 className="text-base font-semibold text-slate-950 sm:text-lg dark:text-zinc-50">
             {t("boards.yourBoards")}
           </h2>
-          <p className="mt-1 text-sm text-slate-600 dark:text-zinc-400">
-            {loading
-              ? t("boards.loading")
-              : t("boards.count", { count: boards.length.toString() })}
+          <p className="mt-1 text-sm text-slate-500 dark:text-zinc-400">
+            {t("boards.count", { count: boards.length.toString() })}
           </p>
         </div>
 
@@ -215,8 +265,9 @@ export function BoardManager() {
           <Button
             variant="brand"
             onClick={() => setShowCreateForm(true)}
-            className="w-full shrink-0 sm:w-auto"
+            className="w-full shrink-0 gap-2 sm:w-auto"
           >
+            <PlusIcon />
             {t("boards.createBoard")}
           </Button>
         )}
@@ -243,7 +294,7 @@ export function BoardManager() {
       {showCreateForm && (
         <form
           onSubmit={handleCreate}
-          className="mt-5 rounded-xl border border-slate-200/80 bg-slate-50/80 p-4 sm:p-5 dark:border-zinc-800 dark:bg-zinc-900/50"
+          className="mt-5 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:p-5 dark:border-zinc-800 dark:bg-zinc-950"
         >
           <h3 className="text-sm font-semibold text-slate-950 dark:text-zinc-50">
             {t("boards.newBoard")}
@@ -276,35 +327,11 @@ export function BoardManager() {
         </form>
       )}
 
-      {loading ? (
-        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {[0, 1, 2].map((i) => (
-            <div
-              key={i}
-              className="h-40 animate-pulse rounded-2xl border border-slate-200/80 bg-slate-100/80 dark:border-zinc-800 dark:bg-zinc-900/50"
-            />
-          ))}
-        </div>
-      ) : boards.length === 0 ? (
-        <div className="mt-6 rounded-xl border border-dashed border-slate-300 bg-slate-50/50 px-6 py-10 text-center dark:border-zinc-700 dark:bg-zinc-900/30">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-violet-100 text-violet-600 dark:bg-violet-950/50 dark:text-violet-400">
-            <BoardIcon />
-          </div>
-          <p className="mt-4 text-sm text-slate-600 dark:text-zinc-400">
-            {t("boards.empty")}
-          </p>
-          {!showCreateForm && (
-            <Button variant="brand" onClick={() => setShowCreateForm(true)} className="mt-5">
-              {t("boards.createBoard")}
-            </Button>
-          )}
-        </div>
-      ) : (
-        <ul className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="mt-6 grid w-full gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           {boards.map((board) => (
             <li
               key={board._id}
-              className="group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-violet-200/80 hover:shadow-lg hover:shadow-violet-500/10 dark:border-zinc-800 dark:bg-zinc-950 dark:hover:border-violet-800/60"
+              className="group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-violet-200 hover:shadow-lg hover:shadow-violet-500/10 dark:border-zinc-800 dark:bg-zinc-950 dark:hover:border-violet-800/60"
             >
               <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-violet-500 to-indigo-500 opacity-0 transition-opacity duration-200 group-hover:opacity-100" />
 
@@ -366,7 +393,7 @@ export function BoardManager() {
                       variant="danger"
                       className="px-2 py-2 text-xs sm:text-sm"
                       disabled={deletingId === board._id}
-                      onClick={() => handleDelete(board)}
+                      onClick={() => setPendingDelete(board)}
                     >
                       {deletingId === board._id
                         ? t("common.deleting")
@@ -378,7 +405,22 @@ export function BoardManager() {
             </li>
           ))}
         </ul>
+        </>
       )}
+
+      <ConfirmDialog
+        open={Boolean(pendingDelete)}
+        title={t("common.deleteTitle", { title: pendingDelete?.title ?? "" })}
+        description={t("common.deleteBody")}
+        confirmLabel={t("common.delete")}
+        cancelLabel={t("common.cancel")}
+        loading={Boolean(deletingId)}
+        loadingLabel={t("common.deleting")}
+        onCancel={() => {
+          if (!deletingId) setPendingDelete(null);
+        }}
+        onConfirm={handleDelete}
+      />
     </section>
   );
 }

@@ -57,7 +57,7 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-50 shrink-0 border-b border-slate-200/60 bg-white/70 shadow-[0_1px_3px_0_rgba(15,23,42,0.04)] backdrop-blur-xl backdrop-saturate-150 dark:border-zinc-800/60 dark:bg-zinc-950/70 dark:shadow-[0_1px_3px_0_rgba(0,0,0,0.2)]">
-      <nav className="flex h-14 w-full min-w-0 items-center justify-between gap-2 px-3 sm:h-[4.25rem] sm:gap-3 sm:px-6 lg:px-10">
+      <nav className="flex h-14 w-full min-w-0 items-center justify-between gap-2 px-4 sm:h-[4.25rem] sm:gap-3 sm:px-6 lg:px-10">
         <Link
           href={isAuthenticated ? "/dashboard" : "/"}
           className="group flex min-w-0 items-center gap-2 rounded-xl outline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500 sm:gap-3"

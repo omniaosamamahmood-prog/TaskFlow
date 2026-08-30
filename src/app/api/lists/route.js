@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
 
+import { loadWorkflowListDocuments, loadWorkflowListRefs } from "@/lib/board-lists";
 import { connectDB } from "@/lib/db";
 import { findOwnedBoard } from "@/lib/owned-board";
 import { requireAuth } from "@/lib/require-auth";
+import { nextListOrder } from "@/lib/task-analytics";
 import List from "@/models/List";
 
 export async function GET(request) {
@@ -26,7 +28,9 @@ export async function GET(request) {
       return NextResponse.json({ message: "Board not found" }, { status: 404 });
     }
 
-    const lists = await List.find({ boardId }).sort({ order: 1 });
+    const lists = (await loadWorkflowListDocuments(boardId)).map((list) =>
+      list.toObject()
+    );
 
     return NextResponse.json(lists);
   } catch (error) {
@@ -64,8 +68,8 @@ export async function POST(request) {
 
     let listOrder = order;
     if (listOrder === undefined || listOrder === null) {
-      const lastList = await List.findOne({ boardId }).sort({ order: -1 });
-      listOrder = lastList ? lastList.order + 1 : 0;
+      const lists = await loadWorkflowListRefs(boardId);
+      listOrder = nextListOrder(lists);
     }
 
     const list = await List.create({

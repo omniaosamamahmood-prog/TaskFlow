@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import { findOwnedBoard } from "@/lib/owned-board";
 import { findOwnedList } from "@/lib/owned-list";
+import { loadWorkflowListRefs } from "@/lib/board-lists";
 import { getStatusForListId } from "@/lib/task-analytics";
 import { requireAuth } from "@/lib/require-auth";
 import List from "@/models/List";
@@ -92,16 +93,8 @@ export async function POST(request) {
       taskOrder = lastTask ? lastTask.order + 1 : 0;
     }
 
-    const boardLists = await List.find({ boardId: list.boardId }).sort({
-      order: 1,
-    });
-    const status = getStatusForListId(
-      listId,
-      boardLists.map((item) => ({
-        _id: item._id.toString(),
-        order: item.order,
-      }))
-    );
+    const boardLists = await loadWorkflowListRefs(list.boardId);
+    const status = getStatusForListId(listId, boardLists);
 
     const task = await Task.create({
       title: title.trim(),

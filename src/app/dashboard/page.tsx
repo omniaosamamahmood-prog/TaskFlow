@@ -1,15 +1,23 @@
-import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 import { BoardManager } from "@/components/boards/BoardManager";
 import { AnalyticsDashboard } from "@/components/analytics/AnalyticsDashboard";
 import { MainContainer } from "@/components/layout/MainContainer";
 import { PageBackground } from "@/components/layout/PageBackground";
-import { authOptions } from "@/lib/auth";
+import { getAuthSession } from "@/lib/get-session";
 import { getLocale } from "@/i18n/get-locale";
 import { getTranslations } from "@/i18n/get-translations";
 
+function getInitials(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+
+  if (parts.length === 0) return "TF";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
 export default async function DashboardPage() {
-  const session = await getServerSession(authOptions);
+  const session = await getAuthSession();
 
   if (!session) {
     redirect("/login");
@@ -18,43 +26,33 @@ export default async function DashboardPage() {
   const locale = await getLocale();
   const t = getTranslations(locale);
   const userName = session.user?.name ?? t("dashboard.guest");
+  const initials = getInitials(userName);
 
   return (
     <>
       <PageBackground />
-      <MainContainer className="overflow-x-hidden">
-        <div className="relative space-y-5 sm:space-y-6 lg:space-y-8">
-          <header className="overflow-hidden rounded-2xl border border-white/60 bg-white/75 p-5 shadow-sm shadow-slate-900/[0.03] backdrop-blur-sm sm:p-6 lg:p-8 dark:border-zinc-800/60 dark:bg-zinc-950/75">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <p className="text-sm font-semibold uppercase tracking-[0.18em] text-violet-600 dark:text-violet-400">
+      <MainContainer>
+        <div className="flex w-full min-w-0 flex-col gap-8 lg:gap-10">
+          <header className="flex min-w-0 flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex min-w-0 items-start gap-4">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-600 to-indigo-600 text-sm font-bold tracking-wide text-white shadow-lg shadow-violet-500/25 sm:h-14 sm:w-14 sm:text-base">
+                {initials}
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-violet-600 dark:text-violet-400">
                   {t("dashboard.title")}
                 </p>
-                <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl dark:text-zinc-50">
+                <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl dark:text-zinc-50">
                   {t("dashboard.welcome", { name: userName })}
                 </h1>
-                <p className="mt-2 max-w-xl text-sm leading-6 text-slate-600 sm:text-base dark:text-zinc-400">
-                  {t("boards.subtitle")}
+                <p className="mt-1.5 max-w-2xl text-sm leading-6 text-slate-600 sm:text-base dark:text-zinc-400">
+                  {t("dashboard.subtitle")}
                 </p>
-              </div>
-
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-600 to-indigo-600 shadow-lg shadow-violet-500/25 ring-1 ring-violet-500/20 sm:h-14 sm:w-14">
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  className="h-5 w-5 text-white sm:h-6 sm:w-6"
-                >
-                  <rect x="3" y="3" width="7" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.75" />
-                  <rect x="14" y="3" width="7" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.75" />
-                  <rect x="3" y="14" width="7" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.75" />
-                  <rect x="14" y="14" width="7" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.75" />
-                </svg>
               </div>
             </div>
           </header>
 
-          <AnalyticsDashboard />
+          <AnalyticsDashboard hideWhenEmpty />
 
           <BoardManager />
         </div>

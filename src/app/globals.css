@@ -19,10 +19,12 @@
   }
 }
 
-html,
+html {
+  overflow-x: clip;
+}
+
 body {
-  height: 100%;
-  overflow-x: hidden;
+  min-height: 100dvh;
 }
 
 body {

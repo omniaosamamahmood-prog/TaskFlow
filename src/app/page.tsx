@@ -9,7 +9,7 @@ export default async function HomePage() {
   const isRtl = locale === "ar";
 
   return (
-    <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto bg-white lg:overflow-hidden">
+    <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-clip overflow-y-auto bg-white lg:overflow-hidden">
       <div className="grid min-h-0 w-full min-w-0 flex-1 lg:grid-cols-[1.08fr_0.88fr] lg:items-stretch">
         <div
           className={`flex min-h-0 min-w-0 flex-col justify-center px-4 py-8 text-center sm:px-6 sm:py-10 md:px-8 lg:px-12 lg:py-0 lg:text-start xl:px-16 ${isRtl ? "lg:order-2" : ""}`}

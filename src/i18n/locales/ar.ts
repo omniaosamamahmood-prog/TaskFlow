@@ -17,6 +17,8 @@ export const ar: TranslationDictionary = {
     creating: "جاري الإنشاء…",
     saving: "جاري الحفظ…",
     deleting: "جاري الحذف…",
+    deleteTitle: 'حذف "{title}"؟',
+    deleteBody: "لا يمكن التراجع عن هذا الإجراء.",
     genericError: "حدث خطأ ما. يرجى المحاولة مرة أخرى.",
     connectionError: "تعذر الاتصال. يرجى المحاولة مرة أخرى.",
   },
@@ -65,8 +67,32 @@ export const ar: TranslationDictionary = {
   },
   dashboard: {
     title: "لوحة التحكم",
-    welcome: "مرحباً بعودتك، {name}.",
+    welcome: "مرحباً بعودتك، {name}",
+    subtitle: "خطط عملك وتابع التقدم عبر جميع اللوحات.",
     guest: "صديقي",
+  },
+  onboarding: {
+    title: "ابدأ مع TaskFlow",
+    body: "اللوحة تمثل مشروعًا أو مساحة عمل. القوائم هي مراحل العمل، والمهام تنتقل بينها مع تقدّم العمل.",
+    startFromScratch: "ابدأ من الصفر",
+    scratchHint: "سنضيف تلقائيًا: للإنجاز، قيد التنفيذ، ومكتمل. يمكنك تغيير الأسماء لاحقًا.",
+    creating: "جاري إنشاء لوحتك…",
+    hint: "أضف المهام في للإنجاز، ثم اسحبها نحو مكتمل مع تقدّم العمل.",
+    hintDismiss: "إخفاء",
+    templates: {
+      personal: {
+        name: "المهام الشخصية",
+        description: "سير عمل بسيط للمهام اليومية.",
+      },
+      software: {
+        name: "مشروع برمجي",
+        description: "خطّط لمنتج أو موقع من الفكرة حتى الإنجاز.",
+      },
+      study: {
+        name: "خطة دراسية",
+        description: "تابع القراءة والتمارين والمراجعة.",
+      },
+    },
   },
   analytics: {
     title: "التحليلات",
@@ -113,7 +139,8 @@ export const ar: TranslationDictionary = {
     newList: "قائمة جديدة",
     listTitlePlaceholder: "عنوان القائمة",
     loading: "جاري تحميل القوائم…",
-    empty: 'لا توجد قوائم بعد. انقر "إضافة قائمة" لإنشاء أول عمود.',
+    empty:
+      "أضف قائمة لكل مرحلة من مراحل عملك، مثل للإنجاز، قيد التنفيذ، ومكتمل.",
     created: "تم إنشاء القائمة بنجاح.",
     updated: "تم تحديث القائمة بنجاح.",
     deleted: "تم حذف القائمة بنجاح.",
@@ -135,7 +162,7 @@ export const ar: TranslationDictionary = {
     descriptionPlaceholder: "الوصف (اختياري)",
     due: "الاستحقاق",
     loading: "جاري تحميل المهام…",
-    empty: "لا توجد مهام بعد.",
+    empty: "لا توجد مهام بعد. أضف مهمة هنا ثم انقلها مع تقدّم العمل.",
     priority: {
       low: "منخفضة",
       medium: "متوسطة",

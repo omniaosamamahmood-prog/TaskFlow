@@ -18,6 +18,7 @@ import { DroppableListColumn } from "@/components/lists/DroppableListColumn";
 import { ListColumnHeader } from "@/components/lists/ListColumnHeader";
 import { refreshAnalytics } from "@/components/analytics/AnalyticsDashboard";
 import { TaskCard, toDateInputValue, type Task } from "@/components/tasks/TaskCard";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { TaskManager } from "@/components/tasks/TaskManager";
 import { Button } from "@/components/ui/Button";
 import { inputStyles } from "@/lib/form-styles";
@@ -28,6 +29,7 @@ import {
   persistTaskPositions,
   type TasksByListId,
 } from "@/lib/task-utils";
+import { sortListsByWorkflow } from "@/lib/task-analytics";
 
 type List = {
   _id: string;
@@ -62,6 +64,9 @@ export function ListManager({ boardId }: ListManagerProps) {
   const [savingList, setSavingList] = useState(false);
 
   const [deletingListId, setDeletingListId] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<
+    { kind: "list"; item: List } | { kind: "task"; item: Task } | null
+  >(null);
 
   const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
   const [editTaskTitle, setEditTaskTitle] = useState("");
@@ -116,8 +121,9 @@ export function ListManager({ boardId }: ListManagerProps) {
         return [];
       }
 
-      setLists(data);
-      return data as List[];
+      const sorted = sortListsByWorkflow(data as List[]);
+      setLists(sorted);
+      return sorted as List[];
     } catch {
       setError(t("lists.errors.loadRetry"));
       return [];
@@ -342,12 +348,10 @@ export function ListManager({ boardId }: ListManagerProps) {
     }
   };
 
-  const handleDeleteList = async (list: List) => {
-    const confirmed = window.confirm(
-      t("lists.deleteConfirm", { title: list.title })
-    );
-    if (!confirmed) return;
+  const handleDeleteList = async () => {
+    if (pendingDelete?.kind !== "list") return;
 
+    const list = pendingDelete.item;
     setDeletingListId(list._id);
     setError("");
 
@@ -363,6 +367,7 @@ export function ListManager({ boardId }: ListManagerProps) {
         return;
       }
 
+      setPendingDelete(null);
       setSuccess(t("lists.deleted"));
       await refreshBoard();
     } catch {
@@ -470,12 +475,10 @@ export function ListManager({ boardId }: ListManagerProps) {
     }
   };
 
-  const handleDeleteTask = async (task: Task) => {
-    const confirmed = window.confirm(
-      t("tasks.deleteConfirm", { title: task.title })
-    );
-    if (!confirmed) return;
+  const handleDeleteTask = async () => {
+    if (pendingDelete?.kind !== "task") return;
 
+    const task = pendingDelete.item;
     setDeletingTaskId(task._id);
     setTaskError("");
 
@@ -503,12 +506,23 @@ export function ListManager({ boardId }: ListManagerProps) {
         cancelEditTask();
       }
 
+      setPendingDelete(null);
       setTaskSuccess(t("tasks.deleted"));
       refreshAnalytics();
     } catch {
       setTaskError(t("tasks.errors.deleteRetry"));
     } finally {
       setDeletingTaskId(null);
+    }
+  };
+
+  const confirmPendingDelete = () => {
+    if (pendingDelete?.kind === "list") {
+      void handleDeleteList();
+      return;
+    }
+    if (pendingDelete?.kind === "task") {
+      void handleDeleteTask();
     }
   };
 
@@ -640,7 +654,7 @@ export function ListManager({ boardId }: ListManagerProps) {
                     onStartEdit={() => startEditList(list)}
                     onCancelEdit={cancelEditList}
                     onSave={handleUpdateList}
-                    onDelete={() => handleDeleteList(list)}
+                    onDelete={() => setPendingDelete({ kind: "list", item: list })}
                   />
                 </div>
                 <TaskManager
@@ -658,7 +672,7 @@ export function ListManager({ boardId }: ListManagerProps) {
                   onStartEdit={startEditTask}
                   onCancelEdit={cancelEditTask}
                   onSave={handleUpdateTask}
-                  onDelete={handleDeleteTask}
+                  onDelete={(task) => setPendingDelete({ kind: "task", item: task })}
                   onCreate={(data) => handleCreateTask(list._id, data)}
                 />
               </DroppableListColumn>
@@ -689,6 +703,20 @@ export function ListManager({ boardId }: ListManagerProps) {
           </DragOverlay>
         </DndContext>
       )}
+
+      <ConfirmDialog
+        open={Boolean(pendingDelete)}
+        title={t("common.deleteTitle", { title: pendingDelete?.item.title ?? "" })}
+        description={t("common.deleteBody")}
+        confirmLabel={t("common.delete")}
+        cancelLabel={t("common.cancel")}
+        loading={Boolean(deletingListId || deletingTaskId)}
+        loadingLabel={t("common.deleting")}
+        onCancel={() => {
+          if (!deletingListId && !deletingTaskId) setPendingDelete(null);
+        }}
+        onConfirm={confirmPendingDelete}
+      />
     </div>
   );
 }

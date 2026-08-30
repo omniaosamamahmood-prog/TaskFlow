@@ -1,6 +1,12 @@
 import { NextResponse } from "next/server";
 
 import { connectDB } from "@/lib/db";
+import {
+  BLANK_TEMPLATE_ID,
+  isBoardTemplateId,
+  resolveTemplateLocale,
+} from "@/lib/board-templates";
+import { createBoardFromTemplate } from "@/lib/create-board-from-template";
 import { requireAuth } from "@/lib/require-auth";
 import Board from "@/models/Board";
 
@@ -26,24 +32,39 @@ export async function POST(request) {
     const { session, response } = await requireAuth();
     if (response) return response;
 
-    const { title } = await request.json();
+    const body = await request.json();
+    const title = typeof body.title === "string" ? body.title : "";
+    const templateId = body.templateId ?? BLANK_TEMPLATE_ID;
+    const locale = resolveTemplateLocale(body.locale);
 
-    if (!title?.trim()) {
+    if (!isBoardTemplateId(templateId)) {
       return NextResponse.json(
-        { message: "Title is required" },
+        { message: "Invalid template" },
         { status: 400 }
       );
     }
 
     await connectDB();
 
-    const board = await Board.create({
-      title: title.trim(),
+    const board = await createBoardFromTemplate({
       userId: session.user.id,
+      title,
+      templateId,
+      locale,
     });
 
-    return NextResponse.json(board, { status: 201 });
+    return NextResponse.json(
+      typeof board.toJSON === "function" ? board.toJSON() : board,
+      { status: 201 }
+    );
   } catch (error) {
+    if (error?.name === "BoardTitleRequired") {
+      return NextResponse.json(
+        { message: "Title is required" },
+        { status: 400 }
+      );
+    }
+
     return NextResponse.json({ message: error.message }, { status: 500 });
   }
 }

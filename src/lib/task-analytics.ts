@@ -8,10 +8,51 @@ export type TaskAnalytics = {
   productivity: number;
 };
 
-type ListRef = {
+export type ListRef = {
   _id: string;
-  order: number;
+  order?: number | null;
+  createdAt?: string | Date | null;
 };
+
+export function numericOrder(value: unknown) {
+  const order = Number(value);
+  return Number.isFinite(order) ? order : 0;
+}
+
+export function hasTiedListOrders(lists: ListRef[]): boolean {
+  const seen = new Set<number>();
+
+  for (const list of lists) {
+    const order = numericOrder(list.order);
+    if (seen.has(order)) return true;
+    seen.add(order);
+  }
+
+  return false;
+}
+
+export function nextListOrder(lists: ListRef[]): number {
+  if (lists.length === 0) return 0;
+  return Math.max(...lists.map((list) => numericOrder(list.order))) + 1;
+}
+
+function createdAtTime(value: ListRef["createdAt"]) {
+  if (!value) return 0;
+  const time = new Date(value).getTime();
+  return Number.isFinite(time) ? time : 0;
+}
+
+export function sortListsByWorkflow<T extends ListRef>(lists: T[]): T[] {
+  return [...lists].sort((a, b) => {
+    const orderDiff = numericOrder(a.order) - numericOrder(b.order);
+    if (orderDiff !== 0) return orderDiff;
+
+    const createdDiff = createdAtTime(a.createdAt) - createdAtTime(b.createdAt);
+    if (createdDiff !== 0) return createdDiff;
+
+    return String(a._id).localeCompare(String(b._id));
+  });
+}
 
 export function statusForListIndex(
   index: number,
@@ -27,7 +68,7 @@ export function getStatusForListId(
   listId: string,
   lists: ListRef[]
 ): TaskStatus {
-  const sorted = [...lists].sort((a, b) => a.order - b.order);
+  const sorted = sortListsByWorkflow(lists);
   const index = sorted.findIndex((list) => String(list._id) === String(listId));
 
   if (index === -1) return "todo";
@@ -45,7 +86,16 @@ export function computeTaskAnalytics(
   tasks: { listId: string; status?: string }[],
   lists: ListRef[]
 ): TaskAnalytics {
-  const statuses = tasks.map((task) => resolveTaskStatus(task, lists));
+  const sortedLists = sortListsByWorkflow(lists);
+  const statusByListId = new Map(
+    sortedLists.map((list, index) => [
+      String(list._id),
+      statusForListIndex(index, sortedLists.length),
+    ])
+  );
+  const statuses = tasks.map(
+    (task) => statusByListId.get(String(task.listId)) ?? "todo"
+  );
   const total = statuses.length;
   const completed = statuses.filter((status) => status === "done").length;
   const inProgress = statuses.filter((status) => status === "in-progress").length;
